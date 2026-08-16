@@ -1,0 +1,22 @@
+# SMU ICT Policies 
+ 
+PASSWORD RESET POLICY: 
+- Students must visit STSS office in person 
+- Bring valid student card for identification 
+- Passwords must be alpha-numeric and changed regularly 
+ 
+DATA BACKUP POLICY: 
+- Students are responsible for backing up data 
+- Backup data BEFORE seeking technical support 
+- STSS not responsible for data loss 
+ 
+NETWORK SECURITY POLICY: 
+- All devices must have antivirus software installed 
+- Students must use their own credentials for WiFi 
+- No unauthorized network devices allowed 
+ 
+COMPUTER LAB RULES: 
+- No food or drinks allowed 
+- No tampering with hardware 
+- No unauthorized software installation 
+- Respect other users and keep noise levels low 

@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMU ICT Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        #chat {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 700px;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #4a00e0 0%, #8e2de2 100%);
+            padding: 20px;
+            color: white;
+        }
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        .header .subtitle {
+            font-size: 0.8rem;
+            opacity: 0.9;
+        }
+        .header .status {
+            font-size: 0.8rem;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .status-dot.online {
+            background: #4ade80;
+        }
+        .status-dot.offline {
+            background: #ef4444;
+        }
+        .status-dot.checking {
+            background: #fbbf24;
+        }
+        #messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+        .msg {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+        .msg.user {
+            align-items: flex-end;
+        }
+        .msg.bot {
+            align-items: flex-start;
+        }
+        .msg .content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+        .msg.user .content {
+            background: linear-gradient(135deg, #4a00e0 0%, #8e2de2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        .msg.bot .content {
+            background: white;
+            color: #333;
+            border: 1px solid #e5e7eb;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .msg .time {
+            font-size: 0.7rem;
+            color: #9ca3af;
+            margin-top: 4px;
+            padding: 0 4px;
+        }
+        .referral {
+            font-size: 0.8rem;
+            background: #f0f0ff;
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin-top: 6px;
+            border-left: 3px solid #4a00e0;
+            max-width: 70%;
+        }
+        .input-area {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            gap: 12px;
+        }
+        .input-area input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 25px;
+            font-size: 1rem;
+            outline: none;
+        }
+        .input-area input:focus {
+            border-color: #4a00e0;
+        }
+        .input-area button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #4a00e0 0%, #8e2de2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .input-area button:hover {
+            transform: scale(1.02);
+        }
+        .input-area button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .quick-actions {
+            display: flex;
+            gap: 8px;
+            padding: 0 20px 12px 20px;
+            flex-wrap: wrap;
+        }
+        .quick-btn {
+            padding: 6px 14px;
+            background: #f3f4f6;
+            border: 1px solid #e5e7eb;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            color: #4a00e0;
+            transition: all 0.2s;
+        }
+        .quick-btn:hover {
+            background: #4a00e0;
+            color: white;
+            border-color: #4a00e0;
+        }
+        .typing {
+            display: none;
+            padding: 12px 20px;
+            color: #9ca3af;
+            font-style: italic;
+        }
+        .typing.active {
+            display: block;
+        }
+        .status-bar {
+            padding: 8px 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #e5e7eb;
+            font-size: 0.8rem;
+            color: #666;
+            display: flex;
+            justify-content: space-between;
+        }
+        .status-bar .connected {
+            color: #22c55e;
+        }
+        .status-bar .disconnected {
+            color: #ef4444;
+        }
+        @media (max-width: 600px) {
+            #chat {
+                height: 100vh;
+                border-radius: 0;
+            }
+            .msg .content {
+                max-width: 85%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="chat">
+        <div class="header">
+            <h1>🤖 SMU ICT Assistant</h1>
+            <div class="subtitle">Sefako Makgatho Health Sciences University</div>
+            <div class="status">
+                <span class="status-dot checking" id="statusDot"></span>
+                <span id="statusText">Connecting...</span>
+            </div>
+        </div>
+        
+        <div id="messages">
+            <div class="msg bot">
+                <div class="content">👋 <strong>Welcome!</strong> Ask me anything about SMU ICT.</div>
+                <div class="time">Just now</div>
+            </div>
+        </div>
+        
+        <div class="quick-actions" id="quickActions"></div>
+        
+        <div class="typing" id="typingIndicator">🤖 Bot is typing<span class="loading-dots">...</span></div>
+        
+        <div class="input-area">
+            <input type="text" id="messageInput" placeholder="Type your question here...">
+            <button id="sendButton">Send</button>
+        </div>
+        
+        <div class="status-bar">
+            <span id="connectionStatus">🔌 Checking connection...</span>
+            <span>Session: Active</span>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // NO INLINE EVENT HANDLERS - ALL IN JAVASCRIPT
+        // ============================================================
+        
+        const API_URL = 'http://172.20.34.71:5000';
+        let userId = 'student_' + Date.now();
+        
+        // DOM References
+        const messages = document.getElementById('messages');
+        const input = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendButton');
+        const typing = document.getElementById('typingIndicator');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const connStatus = document.getElementById('connectionStatus');
+        const quickActions = document.getElementById('quickActions');
+        
+        // Quick action buttons
+        const quickQuestions = [
+            'How do I reset my password?',
+            'Where are the computer labs?',
+            'Who do I contact for WiFi help?',
+            'What is the email for ICT support?',
+            'I need help with Blackboard'
+        ];
+        
+        quickQuestions.forEach(q => {
+            const btn = document.createElement('button');
+            btn.className = 'quick-btn';
+            btn.textContent = q.length > 30 ? q.substring(0, 25) + '...' : q;
+            btn.addEventListener('click', function() {
+                input.value = q;
+                sendMessage();
+            });
+            quickActions.appendChild(btn);
+        });
+        
+        // Event listeners (no inline)
+        sendBtn.addEventListener('click', sendMessage);
+        input.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        async function sendMessage() {
+            const question = input.value.trim();
+            if (!question) return;
+            
+            input.disabled = true;
+            sendBtn.disabled = true;
+            
+            addMessage('user', question);
+            input.value = '';
+            
+            typing.classList.add('active');
+            
+            try {
+                const response = await fetch(`${API_URL}/ask`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        question: question,
+                        message: question
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                typing.classList.remove('active');
+                
+                const answer = data.answer || data.message || 'I received your question. Let me help you with that.';
+                addMessage('bot', answer, data);
+                
+                setStatus('online', 'Connected');
+                connStatus.textContent = '✅ Connected to server';
+                connStatus.className = 'connected';
+                
+            } catch (error) {
+                typing.classList.remove('active');
+                console.error('Error:', error);
+                
+                setStatus('offline', 'Disconnected');
+                connStatus.textContent = '❌ Error: ' + error.message;
+                connStatus.className = 'disconnected';
+                
+                addMessage('bot', '❌ Sorry, I cannot connect to the server. Make sure Python is running on http://172.20.34.71:5000');
+            }
+            
+            input.disabled = false;
+            sendBtn.disabled = false;
+            input.focus();
+        }
+        
+        function addMessage(type, content, data) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'msg ' + type;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'content';
+            contentDiv.innerHTML = content.replace(/\n/g, '<br>');
+            wrapper.appendChild(contentDiv);
+            
+            if (data && data.department) {
+                const refDiv = document.createElement('div');
+                refDiv.className = 'referral';
+                let refHTML = '📋 <strong>Referral:</strong><br>';
+                if (data.department_name) refHTML += '🏢 ' + data.department_name + '<br>';
+                if (data.location) refHTML += '📍 ' + data.location + '<br>';
+                if (data.email) refHTML += '📧 ' + data.email + '<br>';
+                if (data.phone) refHTML += '📞 ' + data.phone + '<br>';
+                if (data.ticket) refHTML += '🎫 Ticket #: ' + data.ticket + '<br>';
+                refDiv.innerHTML = refHTML;
+                wrapper.appendChild(refDiv);
+            }
+            
+            const time = document.createElement('div');
+            time.className = 'time';
+            time.textContent = new Date().toLocaleTimeString();
+            wrapper.appendChild(time);
+            
+            messages.appendChild(wrapper);
+            messages.scrollTop = messages.scrollHeight;
+        }
+        
+        function setStatus(state, text) {
+            statusDot.className = 'status-dot ' + state;
+            statusText.textContent = text;
+        }
+        
+        async function checkConnection() {
+            connStatus.textContent = '🔌 Checking connection...';
+            connStatus.className = '';
+            setStatus('checking', 'Connecting...');
+            
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                if (response.ok) {
+                    const data = await response.json();
+                    setStatus('online', 'Connected');
+                    connStatus.textContent = '✅ Connected to ' + API_URL;
+                    connStatus.className = 'connected';
+                    
+                    addMessage('bot', '✅ Connected successfully! Ask me anything about SMU ICT.');
+                } else {
+                    throw new Error('Server returned ' + response.status);
+                }
+            } catch (error) {
+                setStatus('offline', 'Disconnected');
+                connStatus.textContent = '❌ Cannot connect to ' + API_URL + ' - Start Python';
+                connStatus.className = 'disconnected';
+                addMessage('bot', '❌ Cannot connect to Python server. Make sure it\'s running on http://172.20.34.71:5000');
+            }
+        }
+        
+        // Run on load
+        window.addEventListener('DOMContentLoaded', checkConnection);
+    </script>
+</body>
+</html>

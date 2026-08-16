@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMU ICT Student Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .chat-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 800px;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .chat-header {
+            background: linear-gradient(135deg, #4a00e0 0%, #8e2de2 100%);
+            padding: 20px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .chat-header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        
+        .chat-header .status {
+            font-size: 0.8rem;
+            opacity: 0.9;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: #fbbf24;
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 2s infinite;
+        }
+        
+        .status-dot.online {
+            background: #4ade80;
+        }
+        
+        .status-dot.offline {
+            background: #ef4444;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .message.student {
+            align-items: flex-end;
+        }
+        
+        .message.bot {
+            align-items: flex-start;
+        }
+        
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+        
+        .message.student .message-content {
+            background: linear-gradient(135deg, #4a00e0 0%, #8e2de2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            border: 1px solid #e5e7eb;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .message-timestamp {
+            font-size: 0.7rem;
+            color: #9ca3af;
+            margin-top: 4px;
+            padding: 0 4px;
+        }
+        
+        .route-info {
+            font-size: 0.8rem;
+            background: #f0f0f0;
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin-top: 6px;
+            border-left: 3px solid #4a00e0;
+            max-width: 70%;
+        }
+        
+        .chat-input-area {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            gap: 12px;
+        }
+        
+        .chat-input-area input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 25px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        
+        .chat-input-area input:focus {
+            border-color: #4a00e0;
+        }
+        
+        .chat-input-area button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #4a00e0 0%, #8e2de2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .chat-input-area button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(74, 0, 224, 0.4);
+        }
+        
+        .chat-input-area button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .quick-actions {
+            display: flex;
+            gap: 8px;
+            padding: 0 20px 12px 20px;
+            flex-wrap: wrap;
+        }
+        
+        .quick-btn {
+            padding: 6px 12px;
+            background: #f3f4f6;
+            border: 1px solid #e5e7eb;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #4a00e0;
+        }
+        
+        .quick-btn:hover {
+            background: #4a00e0;
+            color: white;
+            border-color: #4a00e0;
+        }
+        
+        .typing-indicator {
+            display: none;
+            padding: 12px 20px;
+            color: #9ca3af;
+            font-style: italic;
+        }
+        
+        .typing-indicator.active {
+            display: block;
+        }
+        
+        .loading-dots::after {
+            content: '...';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+        
+        @keyframes dots {
+            0% { content: ''; }
+            25% { content: '.'; }
+            50% { content: '..'; }
+            75% { content: '...'; }
+        }
+        
+        .status-bar {
+            padding: 8px 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #e5e7eb;
+            font-size: 0.8rem;
+            color: #666;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .status-bar .online {
+            color: #22c55e;
+        }
+        
+        .status-bar .offline {
+            color: #ef4444;
+        }
+        
+        .status-bar .checking {
+            color: #f59e0b;
+        }
+        
+        @media (max-width: 600px) {
+            .chat-container {
+                height: 100vh;
+                border-radius: 0;
+            }
+            
+            .message-content {
+                max-width: 85%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <!-- Header -->
+        <div class="chat-header">
+            <div>
+                <h1>🤖 SMU ICT Assistant</h1>
+                <div style="font-size:0.8rem;opacity:0.9;">Sefako Makgatho Health Sciences University</div>
+            </div>
+            <div class="status">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Connecting...</span>
+            </div>
+        </div>
+        
+        <!-- Messages -->
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                <div class="message-content">
+                    👋 <strong>Welcome to SMU ICT Student Assistant!</strong><br><br>
+                    I can help you with:<br>
+                    • 📞 Contact information for ICT departments<br>
+                    • 🔑 Password resets and login issues<br>
+                    • 📍 Computer lab locations<br>
+                    • 🌐 WiFi and network problems<br>
+                    • 📚 Blackboard and e-learning support<br><br>
+                    <strong>How can I assist you today?</strong>
+                </div>
+                <div class="message-timestamp">Just now</div>
+            </div>
+        </div>
+        
+        <!-- Suggested Actions -->
+        <div class="suggested-actions" id="suggestedActions">
+            <button class="suggested-btn" onclick="sendQuickQuestion('How do I reset my password?')">🔑 Password Reset</button>
+            <button class="suggested-btn" onclick="sendQuickQuestion('Where are the computer labs?')">📍 Lab Locations</button>
+            <button class="suggested-btn" onclick="sendQuickQuestion('Who do I contact for WiFi help?')">🌐 WiFi Help</button>
+            <button class="suggested-btn" onclick="sendQuickQuestion('What is the email for ICT support?')">📧 Contact Info</button>
+            <button class="suggested-btn" onclick="sendQuickQuestion('I need help with Blackboard')">📚 Blackboard</button>
+        </div>
+        
+        <!-- Typing Indicator -->
+        <div class="typing-indicator" id="typingIndicator">🤖 Bot is typing<span class="loading-dots"></span></div>
+        
+        <!-- Input Area -->
+        <div class="chat-input-area">
+            <input type="text" id="messageInput" placeholder="Type your question here..." onkeypress="handleKeyPress(event)">
+            <button id="sendButton" onclick="sendMessage()">Send</button>
+        </div>
+        
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <span id="connectionStatus">🔌 Checking connection...</span>
+            <span id="sessionInfo">Session: Active</span>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // CONFIGURATION - FIXED: localhost FIRST!
+        // ============================================================
+        
+        // IMPORTANT: localhost works better than 127.0.0.1 on Windows!
+        const API_URLS = [
+            'http://localhost:5000',   // Python localhost - THIS WORKS BEST
+            'http://127.0.0.1:5000',  // Python directly
+            'http://localhost:3000',   // Node.js localhost
+            'http://127.0.0.1:3000'    // Node.js directly
+        ];
+        
+        let API_URL = API_URLS[0];
+        let userId = 'student_' + Date.now();
+        
+        // ============================================================
+        // DOM ELEMENTS
+        // ============================================================
+        
+        const messagesContainer = document.getElementById('chatMessages');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const connectionStatus = document.getElementById('connectionStatus');
+        
+        // ============================================================
+        // FUNCTIONS
+        // ============================================================
+        
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+        
+        function sendQuickQuestion(question) {
+            messageInput.value = question;
+            sendMessage();
+        }
+        
+        async function sendMessage() {
+            const question = messageInput.value.trim();
+            
+            if (!question) return;
+            
+            // Disable input
+            messageInput.disabled = true;
+            sendButton.disabled = true;
+            
+            // Add student message
+            addMessage(question, 'student');
+            messageInput.value = '';
+            
+            // Show typing indicator
+            typingIndicator.classList.add('active');
+            
+            try {
+                // Try to get response from API
+                const response = await fetch(`${API_URL}/ask`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        question: question,
+                        message: question
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                // Hide typing indicator
+                typingIndicator.classList.remove('active');
+                
+                // Get the answer
+                let answer = data.answer || data.message || data.response || 'I received your question. Let me help you with that.';
+                
+                // Add bot response
+                addMessage(answer, 'bot', data);
+                
+                // Update status
+                setStatus('online', 'Connected');
+                connectionStatus.innerHTML = '✅ Connected to server';
+                connectionStatus.className = 'online';
+                
+            } catch (error) {
+                // Hide typing indicator
+                typingIndicator.classList.remove('active');
+                
+                console.error('Error:', error);
+                
+                // Try next API URL if available
+                const currentIndex = API_URLS.indexOf(API_URL);
+                if (currentIndex < API_URLS.length - 1) {
+                    API_URL = API_URLS[currentIndex + 1];
+                    connectionStatus.innerHTML = `🔄 Trying ${API_URL}...`;
+                    connectionStatus.className = 'checking';
+                    
+                    // Retry with new URL
+                    try {
+                        const retryResponse = await fetch(`${API_URL}/ask`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                user_id: userId,
+                                question: question,
+                                message: question
+                            })
+                        });
+                        
+                        if (retryResponse.ok) {
+                            const data = await retryResponse.json();
+                            let answer = data.answer || data.message || 'Here is the information you need.';
+                            addMessage(answer, 'bot', data);
+                            setStatus('online', 'Connected');
+                            connectionStatus.innerHTML = '✅ Connected to server';
+                            connectionStatus.className = 'online';
+                            return;
+                        }
+                    } catch (retryError) {
+                        // Still failing
+                    }
+                }
+                
+                // If all retries fail
+                setStatus('offline', 'Disconnected');
+                connectionStatus.innerHTML = '❌ Cannot connect to server. Please start the Python service.';
+                connectionStatus.className = 'offline';
+                
+                addMessage(
+                    '❌ Sorry, I cannot connect to the server right now.\n\n' +
+                    '**Please check:**\n' +
+                    '1. Python is running in the Command Prompt window\n' +
+                    '2. It shows: "Running on http://localhost:5000"\n' +
+                    '3. The Command Prompt window is STILL OPEN\n\n' +
+                    '**Test the connection:**\n' +
+                    'Open your browser and go to:\n' +
+                    'http://localhost:5000/health\n\n' +
+                    'If you see a JSON response, the server is working.',
+                    'bot'
+                );
+            }
+            
+            // Re-enable input
+            messageInput.disabled = false;
+            sendButton.disabled = false;
+            messageInput.focus();
+        }
+        
+        function addMessage(content, type, data = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            
+            // Format the content
+            let formattedContent = content.replace(/\n/g, '<br>');
+            formattedContent = formattedContent.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            
+            contentDiv.innerHTML = formattedContent;
+            messageDiv.appendChild(contentDiv);
+            
+            // Add route information if available
+            if (data && data.department) {
+                const routeDiv = document.createElement('div');
+                routeDiv.className = 'route-info';
+                let routeHTML = '📋 <strong>Referral Information:</strong><br>';
+                
+                if (data.department_name || data.department) {
+                    routeHTML += `🏢 Department: ${data.department_name || data.department}<br>`;
+                }
+                if (data.location) {
+                    routeHTML += `📍 Location: ${data.location}<br>`;
+                }
+                if (data.email) {
+                    routeHTML += `📧 Email: ${data.email}<br>`;
+                }
+                if (data.phone) {
+                    routeHTML += `📞 Phone: ${data.phone}<br>`;
+                }
+                if (data.ticket) {
+                    routeHTML += `🎫 Ticket #: ${data.ticket}<br>`;
+                }
+                
+                routeDiv.innerHTML = routeHTML;
+                messageDiv.appendChild(routeDiv);
+            }
+            
+            // Add timestamp
+            const timestamp = document.createElement('div');
+            timestamp.className = 'message-timestamp';
+            timestamp.textContent = new Date().toLocaleTimeString();
+            messageDiv.appendChild(timestamp);
+            
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+        
+        function setStatus(state, text) {
+            statusDot.className = 'status-dot ' + state;
+            statusText.textContent = text || (state === 'online' ? 'Online' : 'Offline');
+        }
+        
+        // ============================================================
+        // INITIALIZATION
+        // ============================================================
+        
+        async function initialize() {
+            connectionStatus.innerHTML = '🔌 Checking connection...';
+            connectionStatus.className = 'checking';
+            
+            for (let url of API_URLS) {
+                try {
+                    const response = await fetch(`${url}/health`, {
+                        method: 'GET',
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+                    
+                    if (response.ok) {
+                        API_URL = url;
+                        connectionStatus.innerHTML = `✅ Connected to ${url}`;
+                        connectionStatus.className = 'online';
+                        setStatus('online', 'Connected');
+                        console.log(`✅ Connected to ${url}`);
+                        
+                        // Add success message
+                        setTimeout(() => {
+                            addMessage(
+                                '✅ <strong>Connection established!</strong>\n\n' +
+                                'I\'m ready to help you with any ICT-related questions.\n' +
+                                'Try asking me about passwords, WiFi, labs, or Blackboard!',
+                                'bot'
+                            );
+                        }, 500);
+                        return;
+                    }
+                } catch (e) {
+                    console.log(`❌ Failed to connect to ${url}`);
+                }
+            }
+            
+            // If we get here, no server is running
+            connectionStatus.innerHTML = '❌ No server found. Start Python service on port 5000.';
+            connectionStatus.className = 'offline';
+            setStatus('offline', 'Disconnected');
+            
+            // Add helpful message
+            setTimeout(() => {
+                addMessage(
+                    '⚠️ <strong>Server not running!</strong>\n\n' +
+                    'Please start the Python service:\n' +
+                    '1. Open Command Prompt\n' +
+                    '2. Run: `cd C:\\Users\\Study-Hall\\smu-ict-chatbot\\rag-service`\n' +
+                    '3. Run: `venv\\Scripts\\activate`\n' +
+                    '4. Run: `python app_smart.py`\n\n' +
+                    'Then refresh this page (Ctrl+F5).',
+                    'bot'
+                );
+            }, 1000);
+        }
+        
+        // Run initialization when page loads
+        window.onload = function() {
+            initialize();
+        };
+    </script>
+</body>
+</html>

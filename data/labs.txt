@@ -1,0 +1,13 @@
+# SMU Computer Lab Locations 
+ 
+LAB LOCATIONS: 
+1. BMS Building - Main Computer Lab 
+2. Dental Building - Dental Computer Lab 
+3. Library - Main Library Computer Lab 
+4. Natural Sciences Building (NSB) - STSS Lab 
+5. Residence 2B - Study Hall (24/7 Access) 
+ 
+OPERATING HOURS: 
+- Standard Labs: 07:30 - 18:00 (Monday-Friday) 
+- STSS Lab: 07:30 - 19:30 (Monday-Friday) 
+- Study Hall (Residence 2B): 24/7 
